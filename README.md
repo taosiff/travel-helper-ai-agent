@@ -23,7 +23,7 @@ Real routes · Live train & bus fares · Booking.com hotels · Zero invented dat
 
 <div align="center">
 
-[![Travel Helper AI Agent UI](assets/ui-preview.png)](https://travel-helper-ai-agent.onrender.com/)
+[![Travel Helper AI Agent UI](docs/ui-preview.png)](https://travel-helper-ai-agent.onrender.com/)
 
 </div>
 
