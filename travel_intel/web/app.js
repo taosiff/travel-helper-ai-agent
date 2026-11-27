@@ -632,101 +632,6 @@ async function loadDrawerCoverage() {
 }
 
 /* ── Event Wiring ──────────────────────────────────────────────────────────── */
-document.addEventListener("DOMContentLoaded", async () => {
-  document.getElementById("sidebar-status").textContent = "loading…";
-  await loadThreadsFromServer();
-  renderSidebarThreads();
-  renderActiveConversation();
-  document.getElementById("sidebar-status").textContent = "ready";
-
-  document.getElementById("btn-new-chat").addEventListener("click", async () => {
-    await createThreadOnServer();
-    renderSidebarThreads();
-    renderActiveConversation();
-    document.getElementById("chat-input").focus();
-  });
-
-  document.getElementById("btn-toggle-sidebar").addEventListener("click", () => {
-    document.querySelector(".sidebar").classList.add("collapsed");
-    document.body.classList.add("sidebar-collapsed");
-  });
-
-  document.getElementById("btn-reopen-sidebar").addEventListener("click", () => {
-    document.querySelector(".sidebar").classList.remove("collapsed");
-    document.body.classList.remove("sidebar-collapsed");
-  });
-
-  // Mobile menu toggle
-  const mobileMenuBtn = document.getElementById("btn-mobile-menu");
-  const sidebar = document.querySelector(".sidebar");
-  
-  mobileMenuBtn?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    sidebar.classList.toggle("mobile-open");
-    document.body.classList.toggle("sidebar-open");
-  });
-  
-  // Close sidebar when clicking outside on mobile
-  document.addEventListener("click", (e) => {
-    if (window.innerWidth <= 768 && 
-        sidebar.classList.contains("mobile-open") &&
-        !sidebar.contains(e.target) && 
-        !mobileMenuBtn.contains(e.target)) {
-      sidebar.classList.remove("mobile-open");
-      document.body.classList.remove("sidebar-open");
-    }
-  });
-  
-  // Close sidebar when clicking any thread on mobile
-  sidebar.addEventListener("click", (e) => {
-    if (window.innerWidth <= 768 && e.target.closest(".thread-item")) {
-      setTimeout(() => {
-        sidebar.classList.remove("mobile-open");
-        document.body.classList.remove("sidebar-open");
-      }, 100);
-    }
-  });
-
-  document.getElementById("btn-send").addEventListener("click", () => sendMessage());
-  document.getElementById("chat-input").addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
-  });
-  document.getElementById("chat-input").addEventListener("input", (e) => {
-    e.target.style.height = "auto";
-    e.target.style.height = `${Math.min(e.target.scrollHeight, 150)}px`;
-  });
-
-  document.getElementById("btn-open-map").addEventListener("click", () => openMapWithPins());
-  document.getElementById("btn-close-drawer").addEventListener("click", () => document.getElementById("right-drawer").classList.remove("open"));
-
-  document.querySelectorAll(".tool-nav-btn").forEach((btn) => btn.addEventListener("click", () => openDrawer(btn.dataset.drawer)));
-  document.querySelectorAll(".fm-site").forEach((site) => {
-    site.addEventListener("click", () => {
-      document.getElementById("fm-terminal-body").innerHTML = `
-        <div><span class="prompt-amber">$ </span>describe ${site.dataset.site}</div>
-        <div class="term-muted">${escapeHtml(site.dataset.info)}</div>
-        <div style="margin-top:5px;"><span class="prompt-amber">$ </span>generate_itinerary --from=Dhaka --to=${site.dataset.site}</div>
-        <div class="term-dim"># ready to plan...</div>`;
-      sendMessage(site.dataset.prompt);
-    });
-    site.addEventListener("mouseenter", () => {
-      const info = document.getElementById("fm-readout");
-      const body = document.getElementById("fm-terminal-body");
-      body.innerHTML = `
-        <div><span class="prompt-amber">$ </span>describe ${site.dataset.site}</div>
-        <div class="term-muted">${escapeHtml(site.dataset.info)}</div>
-        <div class="term-dim"># hover a marker to preview or click to plan your trip</div>`;
-    });
-  });
-
-  document.getElementById("hero-btn-plan").addEventListener("click", () => {
-    document.getElementById("chat-input").value = "Plan a 3-day trip from Dhaka";
-    document.getElementById("chat-input").focus();
-  });
-  document.getElementById("hero-btn-districts").addEventListener("click", () => openDrawer("coverage"));
-
-  initInteractive3DGlobe();
-});─ */
 document.getElementById("composer-form").addEventListener("submit", (e) => { e.preventDefault(); sendMessage(); });
 const chatInput = document.getElementById("chat-input");
 chatInput.addEventListener("input", () => { chatInput.style.height = "auto"; chatInput.style.height = `${Math.min(chatInput.scrollHeight, 150)}px`; });
@@ -741,15 +646,38 @@ document.getElementById("btn-new-chat").addEventListener("click", async () => {
 
 function toggleSidebar() {
   const sb = document.getElementById("sidebar");
-  if (window.innerWidth <= 900) { sb.classList.toggle("mobile-open"); }
-  else {
+  if (window.innerWidth <= 900) {
+    const opened = sb.classList.toggle("mobile-open");
+    document.body.classList.toggle("sidebar-open", opened);
+  } else {
     const collapsed = sb.classList.toggle("collapsed");
     document.body.classList.toggle("sidebar-collapsed", collapsed);
   }
 }
 document.getElementById("btn-toggle-sidebar").addEventListener("click", toggleSidebar);
 document.getElementById("btn-reopen-sidebar")?.addEventListener("click", toggleSidebar);
-document.getElementById("btn-mobile-menu").addEventListener("click", toggleSidebar);
+document.getElementById("btn-mobile-menu").addEventListener("click", (e) => {
+  e.stopPropagation();
+  toggleSidebar();
+});
+
+// Close mobile sidebar when clicking outside or selecting a thread
+document.addEventListener("click", (e) => {
+  const sb = document.getElementById("sidebar");
+  const mobileBtn = document.getElementById("btn-mobile-menu");
+  if (window.innerWidth <= 900 && sb?.classList.contains("mobile-open") && !sb.contains(e.target) && !mobileBtn?.contains(e.target)) {
+    sb.classList.remove("mobile-open");
+    document.body.classList.remove("sidebar-open");
+  }
+});
+document.getElementById("sidebar")?.addEventListener("click", (e) => {
+  if (window.innerWidth <= 900 && e.target.closest(".thread-item")) {
+    setTimeout(() => {
+      document.getElementById("sidebar")?.classList.remove("mobile-open");
+      document.body.classList.remove("sidebar-open");
+    }, 100);
+  }
+});
 document.getElementById("hero-btn-districts")?.addEventListener("click", () => openDrawer("coverage"));
 document.getElementById("hero-btn-plan")?.addEventListener("click", () => {
   const ci = document.getElementById("chat-input"); ci.focus();
