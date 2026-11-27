@@ -7,6 +7,7 @@ Phase 5 Specialized Research & Inspection Agents:
 - Website Inspection & Extraction Agent (Section 2.7)
 """
 
+import difflib
 import logging
 from typing import Optional
 
@@ -133,6 +134,20 @@ _LANDMARK_TO_DISTRICT: dict[str, str] = {
     "mahasthangarh": "Bogura",
     "sonargaon": "Narayanganj",
     "sitakunda": "Chattogram",
+    "patenga": "Chattogram",
+    "foy's lake": "Chattogram",
+    "foys lake": "Chattogram",
+    # Common spelling variants & typos for Bangladesh districts
+    "chittagong": "Chattogram",
+    "chittagaon": "Chattogram",
+    "chittagonj": "Chattogram",
+    "ctg": "Chattogram",
+    "comilla": "Cumilla",
+    "bogra": "Bogura",
+    "barisal": "Barishal",
+    "jessore": "Jashore",
+    "coxs bazar": "Cox's Bazar",
+    "cox bazar": "Cox's Bazar",
 }
 
 
@@ -159,6 +174,20 @@ def _resolve_target_district(db: Session, destination: Optional[str], query: str
     for d in all_bd_dists:
         if d.name_en.lower() in q_lower:
             return d
+
+    # Fuzzy match for minor typos (e.g., "chittagaon" -> "chittagong" -> "Chattogram")
+    all_keys = list(by_lower.keys()) + list(_LANDMARK_TO_DISTRICT.keys())
+    for word in (destination or "").lower().split() + query.lower().split():
+        if len(word) < 4:
+            continue
+        matches = difflib.get_close_matches(word, all_keys, n=1, cutoff=0.78)
+        if matches:
+            m = matches[0]
+            if m in by_lower:
+                return by_lower[m]
+            mapped = _LANDMARK_TO_DISTRICT.get(m, "").lower()
+            if mapped in by_lower:
+                return by_lower[mapped]
     return None
 
 
@@ -582,3 +611,93 @@ def run_website_inspection(
             )
         )
     return reports
+
+
+_SKIP_DEEP_READ_DOMAINS = (
+    "facebook.com",
+    "instagram.com",
+    "tiktok.com",
+    "youtube.com",
+    "youtu.be",
+    "pinterest.com",
+    "twitter.com",
+    "x.com",
+)
+
+
+def run_deep_web_research(
+    db: Session,
+    query: str,
+    destination: Optional[str] = None,
+    *,
+    max_search_results: int = 6,
+    max_links_to_scrape: int = 4,
+) -> tuple[list[dict], list[dict]]:
+    """
+    Stage 1 (Tavily Search) + Stage 2 (Deep Reader Agent via BeautifulSoup4):
+    1. Searches Tavily for the query/destination to discover high-signal URLs & snippets.
+    2. Visits each selected URL via `fetch_and_store_url` (httpx + BeautifulSoup4 + robots.txt)
+       to extract full structured article text.
+    Returns (deep_articles, citations).
+    """
+    search_target = (destination or query).strip()
+    search_query = f"{search_target} top places attractions travel guide"
+    if any(w in query.lower() for w in ("hotel", "resort", "food", "restaurant", "bus", "train", "visa", "cost")):
+        search_query = f"{search_target} {query}"
+
+    candidates = discover_via_tavily(search_query, max_results=max_search_results)
+    if not candidates:
+        return [], []
+
+    # Rank/filter high-signal URLs (skip social/login-walled domains)
+    selected = []
+    seen_urls: set[str] = set()
+    for c in candidates:
+        u = (c.source_url or "").strip()
+        if not u or u in seen_urls:
+            continue
+        low_u = u.lower()
+        if any(dom in low_u for dom in _SKIP_DEEP_READ_DOMAINS):
+            continue
+        seen_urls.add(u)
+        selected.append(c)
+        if len(selected) >= max_links_to_scrape:
+            break
+
+    deep_articles: list[dict] = []
+    citations: list[dict] = []
+
+    for c in selected:
+        url = c.source_url
+        snippet = (c.snippet or "").strip()
+        extracted_text = ""
+        page_title = c.name or url
+
+        try:
+            ext = fetch_and_store_url(db, url)
+            if ext.cleaned_text and not ext.error and not ext.blocked_by_robots:
+                extracted_text = ext.cleaned_text[:2800]
+                if ext.title and ext.title != url:
+                    page_title = ext.title
+        except Exception as exc:
+            logger.warning("Deep Reader failed for %s: %s", url, exc)
+
+        # Keep article if we got full BeautifulSoup text OR a meaningful Tavily snippet
+        if extracted_text or len(snippet) > 40:
+            deep_articles.append({
+                "title": page_title,
+                "url": url,
+                "snippet": snippet,
+                "extracted_text": extracted_text,
+                "scraped_ok": bool(extracted_text),
+            })
+            citations.append({
+                "source_title": page_title,
+                "source_url": url,
+                "district": destination,
+                "confidence": 0.78 if extracted_text else 0.65,
+                "freshness_status": "fresh",
+                "snippet": (extracted_text[:260] or snippet[:260]),
+            })
+
+    return deep_articles, citations

@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from travel_intel.agents.intent import understand_travel_intent
 from travel_intel.agents.researchers import (
     run_bangladesh_research,
+    run_deep_web_research,
     run_global_research,
     run_hidden_discovery,
     run_travel_blog_research,
@@ -75,6 +76,7 @@ def _build_grounded_markdown(
     findings: list[dict],
     hidden_gems: list[dict],
     blog_reports: Optional[list[dict]] = None,
+    deep_articles: Optional[list[dict]] = None,
     itinerary: Optional[dict],
     budget: Optional[dict],
     weather: Optional[dict],
@@ -89,11 +91,13 @@ def _build_grounded_markdown(
     dest = intent_dict.get("destination") or "your destination"
     origin = intent_dict.get("origin") or "Dhaka"
     blog_reports = blog_reports or []
+    deep_articles = deep_articles or []
 
     has_any_evidence = any([
         bool(findings),
         bool(hidden_gems),
         bool(blog_reports),
+        bool(deep_articles),
         bool(itinerary and itinerary.get("daily_plan")),
         bool(budget and (budget.get("line_items") or budget.get("group_total"))),
         bool(flights and flights.get("flights")),
@@ -136,6 +140,16 @@ def _build_grounded_markdown(
             if tip:
                 lines.append(f"- **{b['title']}**: {tip} ([read]({b['url']}))")
         lines.append("")
+
+    if deep_articles:
+        lines.append("### Deep Web Research & Extracted Sources (Tavily + BeautifulSoup4)")
+        for idx, art in enumerate(deep_articles[:4], start=1):
+            lines.append(f"#### [{idx}] [{art['title']}]({art['url']})")
+            if art.get("snippet"):
+                lines.append(f"- **Web Snippet:** {art['snippet'][:320]}")
+            if art.get("extracted_text"):
+                lines.append(f"- **Extracted Article Content:** {art['extracted_text'][:1400]}")
+            lines.append("")
 
     if itinerary and itinerary.get("daily_plan"):
         lines.append(f"### {itinerary['duration_days']}-Day Suggested Plan ({itinerary['pace']} pace)")
@@ -426,6 +440,52 @@ def stream_chat_events(db: Session, req: ChatStreamRequest) -> Iterator[str]:
         "ms": round((time.perf_counter() - t0) * 1000.0, 1),
     })
 
+    # Stage 1 & Stage 2: Tavily Search + Deep Reader Agent (BeautifulSoup4) when DB lacks coverage
+    deep_articles: list[dict] = []
+    if req.allow_live_tools and len(findings) < 2:
+        t_deep = time.perf_counter()
+        yield _sse({
+            "type": "step",
+            "id": "deep_research",
+            "label": f"Stage 1 & 2: Tavily search & Deep Reader extracting links for {intent.destination or 'query'}…",
+            "status": "running",
+        })
+        try:
+            deep_articles, deep_cites = run_deep_web_research(
+                db,
+                effective_query,
+                destination=intent.destination,
+                max_search_results=6,
+                max_links_to_scrape=4,
+            )
+            citations.extend(deep_cites)
+            for art in deep_articles:
+                blog_reports.append(
+                    BlogReport(
+                        title=art["title"],
+                        url=art["url"],
+                        is_firsthand_experience=art.get("scraped_ok", False),
+                        practical_tips=(art.get("extracted_text") or art.get("snippet") or "")[:300],
+                    )
+                )
+            scraped_cnt = sum(1 for a in deep_articles if a.get("scraped_ok"))
+            yield _sse({
+                "type": "step",
+                "id": "deep_research",
+                "label": f"Deep Reader extracted {scraped_cnt}/{len(deep_articles)} pages via BeautifulSoup4",
+                "status": "done",
+                "ms": round((time.perf_counter() - t_deep) * 1000.0, 1),
+            })
+        except Exception as exc:
+            logger.warning("Deep web research failed: %s", exc)
+            yield _sse({
+                "type": "step",
+                "id": "deep_research",
+                "label": "Deep web research skipped",
+                "status": "done",
+                "ms": round((time.perf_counter() - t_deep) * 1000.0, 1),
+            })
+
     # Step 3: Verification Audit
     yield _sse({"type": "step", "id": "verify", "label": "Auditing evidence, coordinates & freshness…", "status": "running"})
     t0 = time.perf_counter()
@@ -602,7 +662,7 @@ def stream_chat_events(db: Session, req: ChatStreamRequest) -> Iterator[str]:
     has_tickets = bool((tickets_out or {}).get("db_corridors"))
     has_flights_or_visa = bool((flights_out or {}).get("flights") or (visa_out and visa_out.get("visa_record_found")))
     has_hotels = bool((hotels_out or {}).get("booking_hotels") or (hotels_out or {}).get("db_stays"))
-    has_blogs = bool(blog_reports)
+    has_blogs = bool(blog_reports or deep_articles)
     if not (has_places or has_tickets or has_flights_or_visa or has_hotels or has_blogs):
         budget_out = None
         itinerary_out = None
@@ -666,14 +726,15 @@ def stream_chat_events(db: Session, req: ChatStreamRequest) -> Iterator[str]:
         },
     })
 
-    # Step 5: Stream Clean Markdown Answer
-    yield _sse({"type": "step", "id": "compose", "label": "Composing concise travel briefing…", "status": "running"})
+    # Step 5: Stage 3 Lead Author Agent (Groq Synthesis)
+    yield _sse({"type": "step", "id": "compose", "label": "Stage 3: Lead Author Agent synthesizing executive briefing…", "status": "running"})
     fallback_md = _build_grounded_markdown(
         message=req.message,
         intent_dict=intent_dict,
         findings=findings_out,
         hidden_gems=hidden_out,
         blog_reports=[b.model_dump() for b in blog_reports],
+        deep_articles=deep_articles,
         itinerary=itinerary_out,
         budget=budget_out,
         weather=weather_out,
@@ -688,16 +749,17 @@ def stream_chat_events(db: Session, req: ChatStreamRequest) -> Iterator[str]:
     provider_used = "deterministic_stream"
     if req.use_llm:
         sys_p = (
-            "You are Travel Helper, an ultra-reliable, well-organized travel concierge for Bangladesh (all 64 districts) "
+            "You are Travel Helper (Lead Author Agent), an ultra-reliable travel concierge for Bangladesh (all 64 districts) "
             "and Bangladesh-origin international trips. Reply in clear English (or warm Banglish/English mix if asked in Banglish).\n"
             "STRICT GROUNDING RULES (ZERO HALLUCINATION):\n"
-            "1. Use ONLY places, blog insights, Booking.com properties, corridors, flight codes/timestamps, visa policy, and budget numbers present in Verified Structured Briefing Data below.\n"
-            "2. NEVER invent train names (e.g., never mention 'Rajdhani Express' or unverified routes), bus operators, airports, or IATA codes (never write 'KUL' for Khulna!).\n"
-            "3. If Trains & Bus Tickets shows no pre-verified corridor for an origin outside Dhaka, explicitly state pre-verified fare rows are not yet seeded for that route and give the official portal links instead.\n"
-            "4. For hotels, cite ONLY the Booking.com properties and observed nightly prices listed in Briefing Data (or say 'check live Booking.com rate' when unpriced); include the Booking.com search link.\n"
-            "5. For budgets, copy the exact itemized amounts, Group Total, and Per-Person Total verbatim—never invent sub-item breakdowns or confuse group total with per-person total.\n"
-            "6. For visas, obey the exact `Official Policy` field (never say visa-on-arrival if policy says `visa_required`).\n"
-            "7. If Verified Structured Briefing Data starts with '### Unverified Query', concisely explain what cannot be answered without guessing and stop.\n"
+            "1. Use ONLY places, extracted web article facts, blog insights, Booking.com properties, corridors, flight codes/timestamps, visa policy, and budget numbers present in Verified Structured Briefing Data below.\n"
+            "2. When 'Deep Web Research & Extracted Sources' is present, cross-reference the Tavily web snippets with the full BeautifulSoup4-extracted article content to synthesize an executive briefing (Top Places to Visit, Highlights, Practical Tips, and clickable Sources).\n"
+            "3. NEVER invent train names, bus operators, ticket fares, entry fees, or IATA codes not explicitly stated in the Briefing Data.\n"
+            "4. If Trains & Bus Tickets shows no pre-verified corridor for an origin outside Dhaka, explicitly state pre-verified fare rows are not yet seeded for that route and give the official portal links instead.\n"
+            "5. For hotels, cite ONLY the Booking.com properties and observed nightly prices listed in Briefing Data (or say 'check live Booking.com rate' when unpriced); include the Booking.com search link.\n"
+            "6. For budgets, copy the exact itemized amounts, Group Total, and Per-Person Total verbatim—never invent sub-item breakdowns or confuse group total with per-person total.\n"
+            "7. For visas, obey the exact `Official Policy` field (never say visa-on-arrival if policy says `visa_required`).\n"
+            "8. If Verified Structured Briefing Data starts with '### Unverified Query', concisely explain what cannot be answered without guessing and stop.\n"
             "FORMAT RULES: Never use '--' or '---' divider lines, avoid raw technical flags, organize with crisp '###' headings, clean bullet points or Markdown tables, clickable links, and inline [1], [2] source numbers."
         )
         user_p = f"User Question: {req.message}\n\nVerified Structured Briefing Data:\n{fallback_md}"
