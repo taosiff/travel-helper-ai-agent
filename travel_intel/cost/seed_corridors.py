@@ -62,6 +62,22 @@ _ROUTES = [
         ],
     ),
     (
+        "Dhaka", "Rangamati", "Hanif / Shyamoli Highway Coach", "bus", 480, 280.0,
+        "Overnight coach Dhaka (Sayedabad/Fakirapul) -> Rangamati Sadar Bus Terminal.",
+        [
+            ("Non-AC Chair Coach", 850.0, "BDT", "per_person", "recently_observed", "https://www.shohoz.com/bus-tickets"),
+            ("AC Business Coach", 1600.0, "BDT", "per_person", "estimated", "https://www.shohoz.com/bus-tickets"),
+        ],
+    ),
+    (
+        "Rangamati", "Kaptai", "Local Bus / Reserve CNG", "bus", 45, 25.0,
+        "Local bus or reserved CNG from Rangamati Sadar to Kaptai Lake area.",
+        [
+            ("Local Bus", 50.0, "BDT", "per_person", "estimated", None),
+            ("Reserved CNG", 800.0, "BDT", "per_vehicle", "estimated", None),
+        ],
+    ),
+    (
         "Dhaka", "Cox's Bazar", "Bangladesh Railway", "train", 510, 414.0,
         "Cox's Bazar Express / Parjatak Express direct from Kamalapur.",
         [
@@ -136,6 +152,9 @@ _ACCOMMODATIONS = [
     ("Bandarban Hillside Eco Cottage", "Bandarban", "cottage", "budget", "Shared Hill Cottage", 1500.0, "BDT", "estimated"),
     ("Bandarban Valley View Hotel", "Bandarban", "hotel", "standard", "Standard Twin/Double", 3200.0, "BDT", "estimated"),
     ("Sairu / Chimbuk Ridge Resort (Representative)", "Bandarban", "resort", "premium", "Deluxe Hill Suite", 9500.0, "BDT", "estimated"),
+    ("Rangamati Lake View Budget Hotel", "Rangamati", "hotel", "budget", "Standard Non-AC Room", 1600.0, "BDT", "estimated"),
+    ("Rangamati Peda Ting Ting Resort", "Rangamati", "resort", "standard", "AC Lake-View Double", 3500.0, "BDT", "estimated"),
+    ("Rangamati Parjatan Motel", "Rangamati", "hotel", "standard", "AC Standard Room", 2800.0, "BDT", "estimated"),
     ("Sylhet Zindabazar Traveler Inn", "Sylhet", "hotel", "budget", "Standard Non-AC", 1400.0, "BDT", "estimated"),
     ("Sylhet Surma Heritage Stay", "Sylhet", "hotel", "standard", "AC Deluxe Double", 3400.0, "BDT", "estimated"),
     ("Sylhet Tea Estate Eco Resort", "Sylhet", "resort", "premium", "Garden Villa", 9800.0, "BDT", "estimated"),

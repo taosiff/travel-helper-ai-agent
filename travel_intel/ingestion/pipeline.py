@@ -370,11 +370,13 @@ def _store_osm_document(db: Session, cand: DiscoveryCandidate) -> ExtractedDocum
 def ingest_bangladesh_district(
     db: Session,
     district_name: str,
-    max_candidates: int = 12,
+    max_candidates: int = 20,  # Increased from 12 to 20
     use_llm: bool = True,
 ) -> dict:
     """
     Runs end-to-end Phase 3 research & verification for a single Bangladesh district.
+    
+    ENHANCED: Processes more candidates and scrapes more websites for comprehensive coverage.
     """
     dist = db.scalar(select(District).where(func.lower(District.name_en) == district_name.strip().lower()))
     if not dist:

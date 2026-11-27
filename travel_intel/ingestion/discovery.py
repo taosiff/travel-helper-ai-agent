@@ -263,20 +263,26 @@ def run_multi_source_discovery(
     """
     Combines Tavily (if key configured) + Wikipedia Search (EN) + Wikipedia Geo + OSM Overpass,
     then deduplicates by canonical URL.
+    
+    ENHANCED: More comprehensive queries and increased limits for better coverage.
     """
     queries = custom_queries or [
         f"Tourist attractions places to visit in {area_name} Bangladesh",
         f"Waterfalls scenic natural places in {area_name} Bangladesh",
+        f"Best destinations and tourist spots in {area_name}",
+        f"{area_name} Bangladesh travel guide attractions",
+        f"Things to do in {area_name} Bangladesh tourism",
     ]
     raw: list[DiscoveryCandidate] = []
 
+    # Fetch more results from each source
     for q in queries:
-        raw.extend(discover_via_tavily(q, max_results=5))
-        raw.extend(discover_via_wikipedia_search(f"{area_name} Bangladesh tourist", limit=5, lang="en"))
+        raw.extend(discover_via_tavily(q, max_results=8))  # Increased from 5 to 8
+        raw.extend(discover_via_wikipedia_search(f"{area_name} Bangladesh tourist", limit=8, lang="en"))  # Increased from 5 to 8
 
     if lat is not None and lon is not None:
-        raw.extend(discover_via_wikipedia_geo(lat, lon, radius_m=10000, limit=10, lang="en"))
-        raw.extend(discover_via_osm_overpass(lat, lon, radius_m=22000, limit=15))
+        raw.extend(discover_via_wikipedia_geo(lat, lon, radius_m=15000, limit=15, lang="en"))  # Increased radius and limit
+        raw.extend(discover_via_osm_overpass(lat, lon, radius_m=30000, limit=20))  # Increased radius and limit
 
     # Deduplicate by URL
     seen_urls: set[str] = set()

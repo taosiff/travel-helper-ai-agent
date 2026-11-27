@@ -210,7 +210,7 @@ def run_travel_orchestrator(db: Session, request: OrchestratorRequest) -> Orches
                     db,
                     req.query,
                     intent,
-                    auto_research=req.auto_research,
+                    auto_research=True,  # ALWAYS enable auto-research for missing data
                     allow_remote_embeddings=req.allow_remote_embeddings,
                 )
                 findings.extend(bd_findings)

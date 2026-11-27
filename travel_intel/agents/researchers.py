@@ -176,18 +176,25 @@ def run_bangladesh_research(
     Combines structured DB hierarchy records + Hybrid Geo-RAG retrieval + optional
     self-healing Phase 3 district ingestion when coverage is missing.
     Returns (findings, raw_rag_citations).
+    
+    NEW BEHAVIOR: Automatically triggers online discovery and web scraping when no data exists.
     """
     target_dist = _resolve_target_district(db, intent.destination, query)
     dist_name = target_dist.name_en if target_dist else None
 
-    if auto_research and target_dist is not None:
+    # ENHANCED: Always trigger auto-research when target district is identified but has no data
+    if target_dist is not None:
         existing_count = db.scalar(
             select(func.count(Destination.id)).where(Destination.district_id == target_dist.id)
         ) or 0
-        if existing_count < 2:
+        # Trigger discovery if less than 3 destinations OR auto_research is explicitly enabled
+        if existing_count < 3 or auto_research:
             try:
-                ingest_bangladesh_district(db, district_name=target_dist.name_en, max_candidates=5, use_llm=True)
+                logger.info("No sufficient data for %s (found %d destinations). Triggering online discovery...", 
+                           target_dist.name_en, existing_count)
+                ingest_bangladesh_district(db, district_name=target_dist.name_en, max_candidates=20, use_llm=True)  # Increased to 20
                 index_extracted_documents(db, allow_remote_embeddings=allow_remote_embeddings)
+                logger.info("Successfully ingested and indexed new data for %s", target_dist.name_en)
             except Exception as exc:
                 logger.warning("Auto-research for %s skipped after error: %s", target_dist.name_en, exc)
 
