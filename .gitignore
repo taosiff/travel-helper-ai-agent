@@ -1,0 +1,30 @@
+# Byte-compiled / Python caches
+__pycache__/
+*.py[codz]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments & secrets
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+env/
+
+# Local SQLite databases & transient runtime artifacts
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Private test suite (excluded per repository settings)
+tests/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

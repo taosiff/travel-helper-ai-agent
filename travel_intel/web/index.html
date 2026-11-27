@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Travel Helper — TravelIntel Concierge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/web/styles.css?v=11" />
+</head>
+<body class="bg-grid">
+  <div class="app-shell">
+    <!-- Left Warm Obsidian Navigation Rail -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <a class="brand-lockup" href="#" onclick="return false;">
+          <div class="brand-emblem" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+              <rect width="32" height="32" rx="8" fill="#19140F" stroke="rgba(254,184,77,0.35)" stroke-width="1.2" />
+              <circle cx="16" cy="16" r="5.5" stroke="#FEB84D" stroke-width="1.3" />
+              <path d="M16 7V10.5M16 21.5V25M7 16H10.5M21.5 16H25" stroke="#FEB84D" stroke-width="1.3" stroke-linecap="round" />
+              <circle cx="16" cy="16" r="1.8" fill="#62C9F0" />
+            </svg>
+          </div>
+          <div class="brand-copy">
+            <strong><span class="prompt-amber">travel</span><span class="prompt-muted">@bd:~$</span></strong>
+            <span>TravelIntel · Helper Agent</span>
+          </div>
+        </a>
+        <button id="btn-toggle-sidebar" class="icon-btn-dark" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M10.5 3.5L6 8l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+
+      <button id="btn-new-chat" class="new-chat-btn">
+        <span class="plus-badge">+</span>
+        <span>new_trip_chat</span>
+      </button>
+
+      <div class="sidebar-label">sessions/</div>
+      <div id="thread-list" class="thread-list"></div>
+
+      <div class="sidebar-tools">
+        <div class="sidebar-label">tools/</div>
+        <button class="tool-nav-btn" data-drawer="map">
+          <span class="tool-ico">&gt;</span>
+          <span>interactive_map</span>
+        </button>
+        <button class="tool-nav-btn" data-drawer="compare">
+          <span class="tool-ico">&gt;</span>
+          <span>compare_routes</span>
+        </button>
+        <button class="tool-nav-btn" data-drawer="coverage">
+          <span class="tool-ico">&gt;</span>
+          <span>64_districts_index</span>
+        </button>
+      </div>
+
+      <div class="sidebar-footer">
+        <span class="status-dot"></span>
+        <span id="sidebar-status">connecting…</span>
+      </div>
+    </aside>
+
+    <!-- Main Obsidian Grid Workspace -->
+    <main class="chat-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btn-reopen-sidebar" class="reopen-sidebar-btn" title="Open sidebar" aria-label="Open sidebar">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/></svg>
+          </button>
+          <button id="btn-mobile-menu" class="mobile-menu-btn" aria-label="Open menu">☰</button>
+          <span class="topbar-badge">
+            <span class="amber-dot"></span>
+            Travel Helper
+          </span>
+          <span class="topbar-subtitle">Geo-RAG · Bangladesh Railway &amp; Shohoz · Booking.com Hotels · Flights · Visas</span>
+        </div>
+        <div class="topbar-right">
+          <button id="btn-open-map" class="pill-btn" title="Open Leaflet map & 3D hub globe">
+            <span>open_map()</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Conversation Viewport -->
+      <section id="messages-viewport" class="messages-viewport">
+        <div id="welcome-hero" class="welcome-hero">
+          <div class="hero-stage">
+            <!-- Left Column: Terminal-Style Concierge Intro + Readout -->
+            <div class="hero-copy">
+              <div class="eyebrow">&gt; travel_helper --bd-64 --intl</div>
+              <h1>Grounded trips across <span class="text-amber">Bangladesh</span> &amp; beyond.</h1>
+              <p>Real routes from local travel blogs, live Bangladesh Railway &amp; Shohoz references, Aviationstack departures, passport visas, and verified itemized budgets—with zero invented fares.</p>
+
+              <div class="hero-cta-row">
+                <button type="button" class="btn-solid-amber" id="hero-btn-plan">&gt; start_trip_plan</button>
+                <button type="button" class="btn-outline-amber" id="hero-btn-districts">coverage_64()</button>
+              </div>
+
+              <!-- Terminal Window Field Map Readout -->
+              <div id="fm-readout" class="terminal-window hero-terminal">
+                <div class="terminal-titlebar">
+                  <span class="terminal-dot dot-red"></span>
+                  <span class="terminal-dot dot-amber"></span>
+                  <span class="terminal-dot dot-mint"></span>
+                  <span class="terminal-title">travel@bd: ~/destinations</span>
+                </div>
+                <div class="terminal-body" id="fm-terminal-body">
+                  <div><span class="prompt-amber">$ </span>ls corridors/</div>
+                  <div class="term-muted">dhaka/  sylhet/  sundarbans/  bandarban/  coxs_bazar/  rajshahi/</div>
+                  <div class="term-dim"># hover a reticle or click any marker on the map to explore</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Signature Bangladesh Hydrologic/Route Field Map -->
+            <figure class="field-map is-in">
+              <div class="fm-wrap">
+                <svg viewBox="0 0 435.3 615" class="fm-svg" role="img" aria-label="Interactive topographic route map of Bangladesh showing rivers and Travel Helper hubs">
+                  <path class="fm-outline" d="M419.3 472.2L420.9 481.3L419.3 496.6L420.6 520.4L425.1 538.1L424.6 541.8L418.8 545.3L414.6 533.9L403.2 532.9L401.5 531.5L399 524.8L396.1 523.8L392.6 528.1L388.2 528.3L382.9 540L382.6 552.4L387.1 560.7L390.8 563.9L390.5 576L397.1 593.2L396.4 596.1L385.8 576.9L383.6 569.4L378.8 565.2L371.4 554.5L370.7 540L362.2 525.8L361.9 524.2L363.2 524.8L365 521.1L368.2 520.7L366.1 517.7L365.6 513.8L369.8 506L369.2 499.5L366.6 505L365.1 505L365.1 499.5L363.1 501L361.9 498.4L362.2 496.2L365.6 494L362.9 493.6L365.6 490.5L357.3 491.1L358.4 486.5L360.1 485.7L359.7 483.7L361.9 481.6L358.8 483.8L353.3 459.1L353.1 455.6L354.4 456.3L353.1 455.1L351.9 458.3L349.4 452L349.8 448L351.9 445.3L349 439.4L355 436.4L358.1 427.5L356.3 427.5L355.3 433.7L347.4 439.8L347.7 441.4L350.6 443.2L350.6 445.2L347 446.2L343.1 428.9L336.9 416.5L325.1 400L317.3 393.8L316.9 390.3L319.9 379.5L317.3 386.7L313.1 390L312.9 394.6L306.7 392.5L308.6 393.8L307.9 395.7L301.6 396.2L305.4 398L304 400.3L297.3 400.2L297.2 398L291.6 397.4L293.2 400.1L290.4 401.5L298.1 403.9L299.1 405.9L297 412.5L293.5 415.7L286.6 417.3L283.1 415.6L276.6 401.7L275.3 402.1L277.9 406.3L278.4 411.1L273.5 412.6L269.6 411.4L266.5 408.2L263.6 401.7L259.9 401.5L258.4 397.4L256.1 395.9L249 375.9L240.9 363.6L241.9 351.1L244.4 343.2L242.9 340L243.9 337.8L240.9 337.8L239.3 335.8L238.3 325L241.3 321.3L248.8 320.2L248.9 316.5L247.9 314.5L245.4 314.5L247.6 317.2L247 319.2L244.4 318.2L239 320.9L237.2 316.6L237.5 313.8L240.7 309.7L234.5 311L235 312.4L233.4 313.6L226.9 311.7L228.9 314.3L236.1 316.1L236.3 325L233.8 331.5L212.8 326.7L206.2 323.3L207 325.5L218.9 332.8L222.5 337.4L235.4 340.5L238.9 345.3L239.6 350.5L237.7 348L238.2 358.3L235.7 361.8L234 362.1L234.5 358.9L231.2 362L224.8 362.8L224.4 364.4L230 378.2L232.8 380.3L230.9 382L226.9 381.6L223.2 389.9L220.7 390.5L221.8 393.2L219.4 392.5L217.4 393.9L223.2 396.7L224 394.8L225.6 395.1L228.4 399L230.3 408.9L229.1 410.8L225.4 412.1L223.8 420.6L225.7 417.9L226.6 412.4L229.6 411.4L234.6 413.8L238.9 423.4L237 422.7L237 424.9L240 434.4L236.6 446.2L234.4 449.7L229.2 452.3L223.5 462.4L218.8 459.7L221.9 450.1L220.9 441.6L219.4 441.2L219.1 449.1L221.1 452.2L219.2 455.7L218.1 455.6L217.2 461L211.6 471.6L209.2 482.9L201.9 489.5L198.3 489.6L191.8 487L192 484.1L193.6 484.4L192.9 483L194.8 479.9L194.8 476.8L192.3 482.1L189.4 484.7L185.5 483.8L187.4 473.4L190.3 471.2L193 464.6L198.3 458.7L201.1 459L203.1 457.7L204.9 450.1L202.1 456.7L196.9 458.9L191.4 464.9L188.1 471.1L182.9 470L184.3 465.9L186.5 464L187.2 456.9L190.5 453.6L188.1 454.5L185.5 461.1L181.7 465.5L181.7 471.3L180.3 472.5L177.3 470.2L175.7 465L174.2 449.8L172 442.5L174.1 436.6L184.2 421L178.5 426L176 430.8L171.6 428.1L172.3 435.8L168.5 443.2L170.6 448.9L171.5 460.8L169.2 462.9L164.7 462.4L169.3 466.6L169.2 472.8L172.9 480L172.3 481.6L163.7 487.1L161.8 485.3L156.6 487L152.2 485.1L151.4 482.1L152.4 480.4L150.9 477.5L148.4 483L155.8 491.5L152.9 494.9L146.2 494L147.2 498.1L145.4 499.9L143.5 498.7L140.9 494.6L140 488.7L143.4 481.6L144 466.9L147.2 458.7L143.6 449.7L147.2 444.3L149 436.4L144.9 442.3L145.4 445.5L142 449.5L144.7 458.7L142.2 470.6L140.5 471.5L139.6 465.5L140.9 461.1L136.7 451.2L136.8 442.6L135.2 440.5L135.2 459.7L136.9 456.3L139.1 461.9L138.3 465.9L136.5 466.9L139.5 473.8L138.6 479.1L134.2 484.1L134.3 491.9L128.9 498.3L125.5 495.7L125.2 487.1L127.1 479.9L123.9 472.8L124.3 480.7L119.2 489.1L117.7 487.8L118.6 494.2L116.7 500.1L118.9 502.2L114.4 505.4L110.9 504.6L111.9 499.1L108.8 488.8L105.8 491.3L102.6 489.9L99 480.3L100 470L96.9 463.5L98.6 452.5L92.5 441.4L93.8 440.5L91.8 436.6L90.7 430.3L91.9 427.2L89 417.2L85 415.2L87.6 411.5L86.4 406.3L83.2 395.9L85.9 391.8L86.6 385.2L81.9 382L76.9 372.4L78 362.5L88 349.7L75.4 346.2L71.1 347.8L63.8 344.8L62.9 340.7L70.6 321.1L69.4 320.1L65.9 323.2L55.8 311.1L51.5 309.8L51.9 307.1L49.5 305L51.4 295.9L50.6 292.5L52.9 288.1L52.9 284.5L59.8 283L65.4 277.5L64.3 270.5L66.4 266.2L64.2 265.6L61.8 261.7L62.1 254.6L68.4 248.6L67.6 241.3L65.5 238.5L60.5 236.2L58.1 240.6L43.6 238.5L36.8 233.1L10.1 219.9L7.9 216.3L7.5 210L5.2 206.6L2 205.4L4.9 194.5L7.1 193.9L8.1 190.4L9.9 189.9L12.9 185.5L10.5 178.4L18.6 175.5L21.3 178.2L22.2 181.9L29.6 182.5L34.4 175.4L39 164.9L40.4 151L43.6 150.5L51.3 152.9L54.9 150.7L58.1 150.8L71.9 153.9L74.9 150.3L84.7 153.2L83.4 151.1L85 150.7L85.1 147.1L90.3 141.5L89.4 139.7L82.7 139.7L77.2 136.7L73.3 130.4L74.7 124.1L70.8 119.8L68 118.7L68 120.5L64.7 120.8L61.1 123.7L54.4 120.5L48.6 120L43.6 113.7L38.8 110.8L38.4 104.6L29.3 97.5L23.8 91.1L20.8 89.6L11.7 92.5L8 86.9L6.8 79.2L11.5 68.7L13.8 66.9L14.3 63.9L12.8 61.5L15 56L20.1 52L29.9 48.4L30.8 41.8L39.6 33.8L45.6 34.7L42.3 24.6L32.4 21.5L30.8 25.2L28.9 23.5L32.3 12.1L35.3 7.6L37.7 15.5L42.4 17.1L48.3 22.5L54.2 23.9L56 26.9L60.1 28.5L59.8 30.8L65.3 37.2L59.2 42.4L60.8 43.6L68.5 40.7L71.8 42L75.6 47.3L80.3 42.3L89.4 47.6L93.4 46.6L95.3 45.3L94.8 43.4L92 42.4L92.4 40.3L90 40.8L88.5 37.2L83.6 35.1L81.7 31.4L86.2 26.1L95.6 31.9L96.7 35.3L101.1 37.3L100.3 39L97.9 38.6L98 41.3L101.1 47.5L102.6 55.3L111.1 60.1L113.4 64.2L122.4 70.1L127.5 68.5L129.3 70.7L136.1 70.1L139.1 73.8L141.3 74L142.9 67.8L147.7 62.8L147 61.5L143.6 61.3L147 57.9L143.2 55.7L145.4 53.1L147.9 53.6L147.8 48.1L151.5 47.7L151.7 53.9L157.5 55.4L160.3 61.6L160.9 66.8L164 71.2L166.2 70.4L167.6 72.1L164.2 75.1L168.1 76.8L163.4 88.6L168.1 106.5L167.1 121.1L164.5 132.6L166.7 141.5L174.9 140.3L195.2 148.8L209.6 152L216.7 155L240.4 152.9L248.1 154.7L252.4 153.2L258.6 155.8L296.5 149.8L314.5 156.2L319 156.5L326.8 154L329.5 157.1L333.4 157.6L335.6 157.3L337 154.7L340 155.5L341.8 153.3L369.7 151.8L375.1 153.5L377.2 156.1L382.4 156.8L388 161.5L394.4 162.6L410.9 177.2L411.9 180.5L410.3 183.6L401.4 186.3L393.2 180.9L389.7 179.7L387 180.9L388 192.2L381.5 214.1L376.7 218.6L376.4 229.4L372.3 232.9L362 232.5L364 238.4L359.4 235.5L357.4 236.2L357.9 243.9L355.3 254.2L352.3 254.5L349.5 251.7L348.9 247.9L342.1 246.6L341.2 247.9L342 253.6L339.4 255.7L336 254.4L332.6 248.5L330.4 258.1L328.2 260.4L322.3 261.5L308.2 260L306 270.5L300 271.2L294.7 279.2L295.8 285.5L293.7 292.8L292.8 294.5L287.9 296L287 297.9L287.4 300.1L291 303L290.2 304.6L287.7 304.6L287.8 308.8L292.8 320.5L295.7 323.1L298.6 332.6L301.2 334.4L299.3 337.1L303.6 359.9L305.8 362.9L308.9 363.7L307.5 347.6L309 343.8L311 343.7L317.4 351.6L322.9 370.5L327.8 373.1L328.6 375.6L331.4 372.2L339.7 370.5L344.2 363.8L347.8 361.1L343.1 342.8L349.8 329.9L357.9 325.3L361.1 320.5L358.8 305L359.5 297.7L360.7 297.6L368.3 306L372 304.1L376.5 298.2L380.4 296.8L384.4 305.2L386.9 299.2L388.4 298.3L390.3 299.4L389.7 309.1L394.2 326.8L398.5 334.6L399.3 342.1L397 347.4L396.6 352.9L399.5 377.3L405.6 382.9L407.1 393.7L412 400.4L412.4 413.9L419.4 453.1L419.3 455.7L415.8 457.1L419.3 472.2ZM360.6 494L360.9 498.5L365.1 509.1L363.8 517.6L363 519.4L356.9 519.3L357.4 521.4L355.3 521.9L353.3 518.1L354.7 515.2L353.1 497.4L354.8 494.5L357.2 495.7L356.3 501.5L358.3 497.3L357.5 492.6L360.6 491.9L360.6 494ZM237.7 471.3L238.9 476.1L236.5 478.7L235.1 478.2L231 483.9L229.4 483L232 482.3L230 480.2L231.1 476.1L237.7 471.3ZM233.2 463.8L227.6 466.5L228.3 462L239.5 453.6L237.7 459.7L237 456.9L234.6 467.6L232.6 470L229.9 470.1L229.4 467.6L233.2 463.8ZM288.5 434.3L290.6 438L292 447.2L287.9 455.4L280.7 461L277 460.5L275.4 458.3L280.3 450.8L281.8 431.1L283.4 430.9L288.5 434.3ZM240.1 427.5L238.4 427.1L238.4 425.2L241.3 426.8L242.9 432.4L241.9 439.1L240.1 427.5ZM255.7 420.5L261.6 426.5L259.8 436L259.1 454.8L254.3 462.4L252.7 463.8L252 462.4L246.7 469.3L242.6 470.6L241.9 468.4L245.8 459.7L240.6 467.3L239.2 467.6L239 462.8L241.3 457.7L240.3 455.5L245.8 439.8L245.8 425.5L243.7 417.6L241.1 413.8L234.5 409.7L234.3 402.5L236.3 394.3L237.9 392.5L242.9 391.3L246 400.6L251.7 410.3L253.6 418.2L255.7 420.5ZM242.4 385.1L245.4 389.2L237.4 388.6L232 393.1L232.3 397.1L231 398.8L227.5 394L225 393.3L226.7 383.5L237.5 381.8L242.4 385.1ZM244.4 374.7L241.3 374.7L244.4 378.2L240.7 377.5L236.9 374L231.3 374.7L229.8 372.4L231.7 369.2L237 366.5L244.4 374.7Z" pathLength="1" />
+                  <g><path class="fm-river" d="M433.7 8.6L426.8 10.9L423.6 16.7L421 18.2L413.1 18.4L403.3 16.4L396.3 19.2L389 22.8L387.6 25.9L385.1 24.5L382.4 25.7L373.5 32L372.6 32.8L372.9 37.4L371.8 39.7L363.9 42.8L359.6 43.2L356.6 46.1L352.4 46.1L338.4 52.8L330.5 52.9L323.4 55.9L320.6 56L310.7 53L301.3 53.4L293.1 49.7L287.3 48.6L280.6 51.3L271.6 52.6L264.6 56.5L261.1 57L257.3 54.6L251 53.7L245.8 51L228.2 47.1L225.4 48.5L221.9 53.2L215 55.2L210.2 58L205.5 58.7L199.5 62.3L179.1 68.9L174.5 75.8L169.2 81.1L159.9 99.1L155.6 112.7L156.5 121.7L155.5 130.1L153.1 137.6L156 145.8L151.9 153.6L149 162.5L147.8 174L148.3 177.4L151.9 183L153.4 190.8L157.2 197.4L162 215L160.3 232.9L160.8 241.7L158.8 247.6L159.7 250.7L159.4 257.7L155.5 268.4L155.8 274.2L158.2 281.6L163.6 290.3L170 295.3L174.9 302.6L181.9 305.6L206.2 323.8" /><path class="fm-flow" d="M433.7 8.6L426.8 10.9L423.6 16.7L421 18.2L413.1 18.4L403.3 16.4L396.3 19.2L389 22.8L387.6 25.9L385.1 24.5L382.4 25.7L373.5 32L372.6 32.8L372.9 37.4L371.8 39.7L363.9 42.8L359.6 43.2L356.6 46.1L352.4 46.1L338.4 52.8L330.5 52.9L323.4 55.9L320.6 56L310.7 53L301.3 53.4L293.1 49.7L287.3 48.6L280.6 51.3L271.6 52.6L264.6 56.5L261.1 57L257.3 54.6L251 53.7L245.8 51L228.2 47.1L225.4 48.5L221.9 53.2L215 55.2L210.2 58L205.5 58.7L199.5 62.3L179.1 68.9L174.5 75.8L169.2 81.1L159.9 99.1L155.6 112.7L156.5 121.7L155.5 130.1L153.1 137.6L156 145.8L151.9 153.6L149 162.5L147.8 174L148.3 177.4L151.9 183L153.4 190.8L157.2 197.4L162 215L160.3 232.9L160.8 241.7L158.8 247.6L159.7 250.7L159.4 257.7L155.5 268.4L155.8 274.2L158.2 281.6L163.6 290.3L170 295.3L174.9 302.6L181.9 305.6L206.2 323.8" pathLength="1" /></g>
+                  <g><path class="fm-river" d="M160.9 242.6L165.6 247.3L165.7 250.1L167.3 250.5L167.4 256.2L172.6 256.9L174.8 261.1L177 261.5L180.6 266.5L187.9 266.5L187.4 267.8L192 269.4L193.8 274.4L198 277.4L199.3 276.7L202.7 278.4L205.1 282L206.2 286.4L203.5 297.1L206.8 297.2L211 294.3L212.1 294.9L216.2 299.4L221.9 301.4L226.1 305.6L226.9 306.9L225.2 307.4L225.2 309.1L226.9 311.7" /><path class="fm-flow" d="M160.9 242.6L165.6 247.3L165.7 250.1L167.3 250.5L167.4 256.2L172.6 256.9L174.8 261.1L177 261.5L180.6 266.5L187.9 266.5L187.4 267.8L192 269.4L193.8 274.4L198 277.4L199.3 276.7L202.7 278.4L205.1 282L206.2 286.4L203.5 297.1L206.8 297.2L211 294.3L212.1 294.9L216.2 299.4L221.9 301.4L226.1 305.6L226.9 306.9L225.2 307.4L225.2 309.1L226.9 311.7" pathLength="1" /></g>
+                  <g><path class="fm-river" d="M46.7 -15.8L56.1 -4.9L61.9 4.9L67.7 10.5L69.3 13.2L69.3 19.8L71 24L81.6 35.8L85.9 42.3L100.2 56.2L106.1 69.1L107 74.6L112.7 77.7L120.8 86.9L127.8 88L135.9 94L136.9 97.2L140.9 102.6L140.6 106.6L142.9 114.1L144.4 115.8L152.2 117.4L152.9 123.2L155.5 126.7" /><path class="fm-flow" d="M46.7 -15.8L56.1 -4.9L61.9 4.9L67.7 10.5L69.3 13.2L69.3 19.8L71 24L81.6 35.8L85.9 42.3L100.2 56.2L106.1 69.1L107 74.6L112.7 77.7L120.8 86.9L127.8 88L135.9 94L136.9 97.2L140.9 102.6L140.6 106.6L142.9 114.1L144.4 115.8L152.2 117.4L152.9 123.2L155.5 126.7" pathLength="1" /></g>
+                  <g><path class="fm-river" d="M-15.1 165.3L-4.2 171.2L-3.8 175.6L-8.4 182.2L-8.1 185.6L-4.8 190.4L-5 194.5L-3.7 198.3L0.5 204.4L5.2 206.6L7.5 210L7.8 216.3L10.9 220.6L17.5 223.9L21.6 223.7L28.2 221.4L35.5 231.1L40.7 234.9L47.3 233.3L62.4 236.6L67.5 241.3L68.7 247.7L67 251L68.9 254.7L75.6 258.1L83.1 254.9L85.3 252.8L87.9 253.3L95 260.5L98 266.2L97.9 270.4L99.8 272.3" /><path class="fm-flow" d="M-15.1 165.3L-4.2 171.2L-3.8 175.6L-8.4 182.2L-8.1 185.6L-4.8 190.4L-5 194.5L-3.7 198.3L0.5 204.4L5.2 206.6L7.5 210L7.8 216.3L10.9 220.6L17.5 223.9L21.6 223.7L28.2 221.4L35.5 231.1L40.7 234.9L47.3 233.3L62.4 236.6L67.5 241.3L68.7 247.7L67 251L68.9 254.7L75.6 258.1L83.1 254.9L85.3 252.8L87.9 253.3L95 260.5L98 266.2L97.9 270.4L99.8 272.3" pathLength="1" /></g>
+                  <g><path class="fm-river" d="M-5.7 189.4L-7.3 191.8L-7.3 197.3L-5.4 208.1L5.3 218.4L4.6 219.5L7.1 224.4L10.9 225.3L10.3 229.1L11.5 230.1L13.8 229.4L14.3 232.8L19.5 235.9L19.9 237.6L23.1 238.8L21 241.1L23.2 242.9L23.5 255.9L19.2 268.4L17.8 269.9L21 271.2L18.2 272.7L20.5 286L21.9 288.7L21.8 292.5L20.9 294.4L19.1 293.9L14.6 300L13.6 306.6L20.1 309.3L21 309.3L20.5 306.5L21.6 306.2L23.5 309.7L22.7 311L24.2 312.3L29.8 309L29.5 312.6L26 315.1L27 316.4L32.3 316.5L33.4 317.6L32.5 324.3L31.2 326.2L34.5 328.6L34.7 330.9L33.6 335.4L31.2 336.6L31.9 343L33.5 343.9L35.9 348.4L41.9 348.8L42.9 350.7L41 355.8L45.1 358.1L45.4 359.3L42.9 363.7L45.4 365.1L40.4 367.2L41.1 367.9L38.3 371.3L37.3 375.4" /><path class="fm-flow" d="M-5.7 189.4L-7.3 191.8L-7.3 197.3L-5.4 208.1L5.3 218.4L4.6 219.5L7.1 224.4L10.9 225.3L10.3 229.1L11.5 230.1L13.8 229.4L14.3 232.8L19.5 235.9L19.9 237.6L23.1 238.8L21 241.1L23.2 242.9L23.5 255.9L19.2 268.4L17.8 269.9L21 271.2L18.2 272.7L20.5 286L21.9 288.7L21.8 292.5L20.9 294.4L19.1 293.9L14.6 300L13.6 306.6L20.1 309.3L21 309.3L20.5 306.5L21.6 306.2L23.5 309.7L22.7 311L24.2 312.3L29.8 309L29.5 312.6L26 315.1L27 316.4L32.3 316.5L33.4 317.6L32.5 324.3L31.2 326.2L34.5 328.6L34.7 330.9L33.6 335.4L31.2 336.6L31.9 343L33.5 343.9L35.9 348.4L41.9 348.8L42.9 350.7L41 355.8L45.1 358.1L45.4 359.3L42.9 363.7L45.4 365.1L40.4 367.2L41.1 367.9L38.3 371.3L37.3 375.4" pathLength="1" /></g>
+                  <g><path class="fm-river" d="M39.3 234.4L38.6 236.7L40.5 238.5L41.5 241.7L44.2 243.6L45.7 242.8L47.5 243.7L49.2 247L49.5 250.1L46.7 250.1L48.5 252L48 255.6L49.3 256.3L51.7 255.5L52.3 258.3L56.8 259.2L58 263L59.2 261.7L58 271.2L64.2 272L64.9 273.3L68.4 273.3L70.6 274.6L72.1 273.8L78.2 277.5L79.1 279.2L79.1 281L77.5 282.2L80 282.9L78.7 284.9L79.7 300L78.4 302.2L75.8 301.9L75.7 306.3L70 307.3L70.6 310.3L67.8 311.4L67.8 313.6L72.7 321.5L75.9 321.3L76.5 327L79.4 326.1L83.1 322.7L83.1 327.4L81.5 328.7L86.1 330.3L85.2 333.1L83.8 332.2L82.9 333.8L88.9 334.2L90.6 333.3L91.1 331.2L88.7 329.5L89.3 328.3L93.1 331.5L93.5 343.8L91.3 347.7L92.8 349L93.8 348L95 348.8L96.6 351.7L95.4 352.6L102.6 362.4L98.8 370.1L99.1 372.3L101.9 372.2L102.6 373.3L100 375.1L100.2 376.6L103.6 377L104.2 380.6L101.9 381L104 387.4L106.3 387.7L105.7 390.5L109.2 388.8L107.6 393.3L109 392.5L110.1 395.3L113.8 396.8L115.1 396.3L120.2 400.7L119.5 402.1L115.8 399.4L116.3 401.8L119.5 406.2L118.4 407.5L118.5 410" /><path class="fm-flow" d="M39.3 234.4L38.6 236.7L40.5 238.5L41.5 241.7L44.2 243.6L45.7 242.8L47.5 243.7L49.2 247L49.5 250.1L46.7 250.1L48.5 252L48 255.6L49.3 256.3L51.7 255.5L52.3 258.3L56.8 259.2L58 263L59.2 261.7L58 271.2L64.2 272L64.9 273.3L68.4 273.3L70.6 274.6L72.1 273.8L78.2 277.5L79.1 279.2L79.1 281L77.5 282.2L80 282.9L78.7 284.9L79.7 300L78.4 302.2L75.8 301.9L75.7 306.3L70 307.3L70.6 310.3L67.8 311.4L67.8 313.6L72.7 321.5L75.9 321.3L76.5 327L79.4 326.1L83.1 322.7L83.1 327.4L81.5 328.7L86.1 330.3L85.2 333.1L83.8 332.2L82.9 333.8L88.9 334.2L90.6 333.3L91.1 331.2L88.7 329.5L89.3 328.3L93.1 331.5L93.5 343.8L91.3 347.7L92.8 349L93.8 348L95 348.8L96.6 351.7L95.4 352.6L102.6 362.4L98.8 370.1L99.1 372.3L101.9 372.2L102.6 373.3L100 375.1L100.2 376.6L103.6 377L104.2 380.6L101.9 381L104 387.4L106.3 387.7L105.7 390.5L109.2 388.8L107.6 393.3L109 392.5L110.1 395.3L113.8 396.8L115.1 396.3L120.2 400.7L119.5 402.1L115.8 399.4L116.3 401.8L119.5 406.2L118.4 407.5L118.5 410" pathLength="1" /></g>
+                  <g><path class="fm-river" d="M99.8 272.3L106.2 276.6L121.1 277L134.5 283.5L140.2 288.1L142.6 288.5L148.4 285.6L156.6 284.3L160.3 285.2" /><path class="fm-flow" d="M99.8 272.3L106.2 276.6L121.1 277L134.5 283.5L140.2 288.1L142.6 288.5L148.4 285.6L156.6 284.3L160.3 285.2" pathLength="1" /></g>
+                  <g><path class="fm-river" d="M99.8 272.3L101.2 276.6L114.5 288.4L115.6 294.8L120.1 298L123.9 302.8L130.2 302.6L139.8 316.3L137.2 318.6L137.7 321.3L139.2 319.2L141.9 319.4L146.5 322.7L149 332.9L146.5 331.5L146.4 334.7L150.1 341.2L152.8 341.1L149.1 346L154 347.3L154 351.1L155.3 352.9L159.1 351.5L160.9 352.9L156.8 358.1L154.1 356.2L154.4 359L157.9 361L161 367.2L166.6 373.3L167.9 376.8L178 384.3L183.9 395L184.5 403.3L185.5 404.9L184.6 410.4L185.5 415.2L184.2 421" /><path class="fm-flow" d="M99.8 272.3L101.2 276.6L114.5 288.4L115.6 294.8L120.1 298L123.9 302.8L130.2 302.6L139.8 316.3L137.2 318.6L137.7 321.3L139.2 319.2L141.9 319.4L146.5 322.7L149 332.9L146.5 331.5L146.4 334.7L150.1 341.2L152.8 341.1L149.1 346L154 347.3L154 351.1L155.3 352.9L159.1 351.5L160.9 352.9L156.8 358.1L154.1 356.2L154.4 359L157.9 361L161 367.2L166.6 373.3L167.9 376.8L178 384.3L183.9 395L184.5 403.3L185.5 404.9L184.6 410.4L185.5 415.2L184.2 421" pathLength="1" /></g>
+                  <g><path class="fm-river" d="M191.3 312.1L189.6 318.8L193.6 326.1L191.8 327.2L190.8 331.1L189.2 330.9L190.1 332.2L193.9 333.1L195.5 340.2L194.4 341L192.3 339.8L192.3 343.9L193.9 342L195 342.2L196.6 346.3L202.8 347.5L203.6 348.8L202.8 350.9" /><path class="fm-flow" d="M191.3 312.1L189.6 318.8L193.6 326.1L191.8 327.2L190.8 331.1L189.2 330.9L190.1 332.2L193.9 333.1L195.5 340.2L194.4 341L192.3 339.8L192.3 343.9L193.9 342L195 342.2L196.6 346.3L202.8 347.5L203.6 348.8L202.8 350.9" pathLength="1" /></g>
+                  <g><path class="fm-river" d="M202.8 350.9L202.8 350.9" /><path class="fm-flow" d="M202.8 350.9L202.8 350.9" pathLength="1" /></g>
+                  <g><path class="fm-river" d="M202.8 350.9L206.2 352.5L206.6 355L205.5 357.6L210.2 358.3L213.7 361L213.6 362.5L210 365.7L213.1 366.2L212.3 369.5L215.9 372.5L218.5 376.6L218.8 378.2L216.9 379.9L216.7 385.4L219.4 392.5" /><path class="fm-flow" d="M202.8 350.9L206.2 352.5L206.6 355L205.5 357.6L210.2 358.3L213.7 361L213.6 362.5L210 365.7L213.1 366.2L212.3 369.5L215.9 372.5L218.5 376.6L218.8 378.2L216.9 379.9L216.7 385.4L219.4 392.5" pathLength="1" /></g>
+                  <g><path class="fm-river" d="M37.3 375.4L45.4 376.6L49.2 372L50.9 371.5L56.4 373L58 376.1L66.4 375.7L67.7 376.5L69.3 383L70.8 384.5L75.9 385.1L78.1 387L76.8 390.5L78 391.7L77 395.4L74.6 396L74.5 397.9L79.6 403.6L85.2 404.1L86.3 406.2L87.6 411.5L87 413.8L85 415.2L88.9 417.2L91.5 424.9L90.7 431.3L93.8 440.5L92.4 441.4L98.6 452.5L98.8 454.9L97.2 456.9" /><path class="fm-flow" d="M37.3 375.4L45.4 376.6L49.2 372L50.9 371.5L56.4 373L58 376.1L66.4 375.7L67.7 376.5L69.3 383L70.8 384.5L75.9 385.1L78.1 387L76.8 390.5L78 391.7L77 395.4L74.6 396L74.5 397.9L79.6 403.6L85.2 404.1L86.3 406.2L87.6 411.5L87 413.8L85 415.2L88.9 417.2L91.5 424.9L90.7 431.3L93.8 440.5L92.4 441.4L98.6 452.5L98.8 454.9L97.2 456.9" pathLength="1" /></g>
+                  <g><path class="fm-river" d="M37.3 375.4L36.5 380.3L31.7 392.2L33.5 400.1L31.4 412.4L29.1 414.5L23 414.6L21.8 417.8L18.9 418.3L17.1 421.3L12.2 423.1L11.5 424.4L12.8 430.1L9.8 431.6L9.4 438.6L6.5 446.5" /><path class="fm-flow" d="M37.3 375.4L36.5 380.3L31.7 392.2L33.5 400.1L31.4 412.4L29.1 414.5L23 414.6L21.8 417.8L18.9 418.3L17.1 421.3L12.2 423.1L11.5 424.4L12.8 430.1L9.8 431.6L9.4 438.6L6.5 446.5" pathLength="1" /></g>
+                  <g><path class="fm-river" d="M118.5 410L116.7 406.4L115 407.4L116.4 411.9L114.6 414.7L114.8 418.8L118.3 423.4L115.3 425.6L115.8 429.6L114.8 431.9L117 434.4L116 436.3L116.9 438.7L120.8 441.9L119.7 445.8L123 456.9L127.1 461.3L123.3 467.9L123.9 472.8" /><path class="fm-flow" d="M118.5 410L116.7 406.4L115 407.4L116.4 411.9L114.6 414.7L114.8 418.8L118.3 423.4L115.3 425.6L115.8 429.6L114.8 431.9L117 434.4L116 436.3L116.9 438.7L120.8 441.9L119.7 445.8L123 456.9L127.1 461.3L123.3 467.9L123.9 472.8" pathLength="1" /></g>
+                  <g><path class="fm-river" d="M118.5 410L120.3 411.3L123.3 409.7L127.7 412.4L130.6 416.6L130.2 420.8L132.4 436.6L135.2 440.5" /><path class="fm-flow" d="M118.5 410L120.3 411.3L123.3 409.7L127.7 412.4L130.6 416.6L130.2 420.8L132.4 436.6L135.2 440.5" pathLength="1" /></g>
+                  <line class="fm-leg" x1="220.8" y1="289" x2="335" y2="220" />
+                  <line class="fm-leg" x1="220.8" y1="289" x2="395" y2="495" />
+                  <line class="fm-leg" x1="220.8" y1="289" x2="384" y2="555" />
+                  <line class="fm-leg" x1="220.8" y1="289" x2="155" y2="475" />
+                  <line class="fm-leg" x1="220.8" y1="289" x2="50" y2="229" />
+                </svg>
+
+                <div class="fm-sites">
+                  <button type="button" class="fm-site" data-kind="home" data-label="right" data-site="Dhaka" data-info="Hub origin (DAC) · BR trains &amp; Shohoz buses to all 64 districts" data-prompt="Best weekend places near Dhaka" style="left:50.72%;top:46.99%" aria-label="Dhaka hub">
+                    <span class="fm-home">~</span>
+                    <span class="fm-name">dhaka</span>
+                  </button>
+                  <button type="button" class="fm-site" data-kind="field" data-label="below" data-site="Rajshahi" data-info="Padma basin · Silk City &amp; Dhumketu trains · Puthia, Varendra" data-prompt="Plan a 2 day trip to Rajshahi with train tickets" style="left:11.5%;top:37.2%" aria-label="Rajshahi spots">
+                    <svg class="fm-reticle" viewBox="-9 -9 18 18"><circle r="4.6"></circle><path d="M0 -8.6V-6.4M0 6.4V8.6M-8.6 0H-6.4M6.4 0H8.6"></path><circle r="1.3" class="fm-reticle-core"></circle></svg>
+                    <span class="fm-name">rajshahi</span>
+                  </button>
+                  <button type="button" class="fm-site" data-kind="field" data-label="below" data-site="Sylhet" data-info="Haor &amp; tea gardens · Ratargul, Jaflong · BR Snigdha 719 BDT" data-prompt="Plan a 3 day trip to Sylhet with train and bus tickets" style="left:77.0%;top:35.8%" aria-label="Sylhet spots">
+                    <svg class="fm-reticle" viewBox="-9 -9 18 18"><circle r="4.6"></circle><path d="M0 -8.6V-6.4M0 6.4V8.6M-8.6 0H-6.4M6.4 0H8.6"></path><circle r="1.3" class="fm-reticle-core"></circle></svg>
+                    <span class="fm-name">sylhet</span>
+                  </button>
+                  <button type="button" class="fm-site" data-kind="field" data-label="below" data-site="Sundarbans" data-info="Mangrove heritage · Khulna/Mongla boats · Nijhoom &amp; MysticBengal" data-prompt="Shundorbon er kothay ghurbo?" style="left:35.6%;top:77.2%" aria-label="Sundarbans spots">
+                    <svg class="fm-reticle" viewBox="-9 -9 18 18"><circle r="4.6"></circle><path d="M0 -8.6V-6.4M0 6.4V8.6M-8.6 0H-6.4M6.4 0H8.6"></path><circle r="1.3" class="fm-reticle-core"></circle></svg>
+                    <span class="fm-name">sundarbans</span>
+                  </button>
+                  <button type="button" class="fm-site" data-kind="field" data-label="left" data-site="Bandarban" data-info="Chittagong Hill Tracts · Shoilo Propat, Keokradong, Bogalake" data-prompt="Plan a 3 day trip to Bandarban with bus and train tickets" style="left:90.7%;top:80.5%" aria-label="Bandarban spots">
+                    <svg class="fm-reticle" viewBox="-9 -9 18 18"><circle r="4.6"></circle><path d="M0 -8.6V-6.4M0 6.4V8.6M-8.6 0H-6.4M6.4 0H8.6"></path><circle r="1.3" class="fm-reticle-core"></circle></svg>
+                    <span class="fm-name">bandarban</span>
+                  </button>
+                  <button type="button" class="fm-site" data-kind="field" data-label="left" data-site="Cox's Bazar" data-info="World's longest sea beach · Cox's Bazar Express &amp; Marine Drive" data-prompt="Plan a 3 day trip to Cox's Bazar with train and flight options" style="left:88.2%;top:90.2%" aria-label="Cox's Bazar spots">
+                    <svg class="fm-reticle" viewBox="-9 -9 18 18"><circle r="4.6"></circle><path d="M0 -8.6V-6.4M0 6.4V8.6M-8.6 0H-6.4M6.4 0H8.6"></path><circle r="1.3" class="fm-reticle-core"></circle></svg>
+                    <span class="fm-name">coxs_bazar</span>
+                  </button>
+                </div>
+              </div>
+              <figcaption class="fm-legend">
+                <span><i class="leg-amber"></i>Bangladesh travel boundary &amp; rail/road hubs</span>
+                <span><i class="leg-cyan"></i>Padma, Jamuna &amp; Teesta flowing to Bay of Bengal</span>
+              </figcaption>
+            </figure>
+          </div>
+
+          <div class="starter-section-head">
+            <span>quick_prompts/</span>
+          </div>
+          <div class="starter-grid">
+            <button class="starter-card tilt-card" data-prompt="Shundorbon er kothay ghurbo?">
+              <div class="card-top">
+                <span class="card-tag">ECO &amp; HERITAGE</span>
+                <span class="card-arrow">↗</span>
+              </div>
+              <strong>Sundarbans Spot &amp; Route Guide</strong>
+              <span>Verified sanctuaries, mangrove creeks &amp; Khulna boat approach</span>
+            </button>
+            <button class="starter-card tilt-card" data-prompt="Plan a 3 day trip to Bandarban with bus and train tickets">
+              <div class="card-top">
+                <span class="card-tag">HILL TRACTS · HITL</span>
+                <span class="card-arrow">↗</span>
+              </div>
+              <strong>3-Day Bandarban Plan &amp; Tickets</strong>
+              <span>Asks starting district, then pulls real fares &amp; daily legs</span>
+            </button>
+            <button class="starter-card tilt-card" data-prompt="Plan a 4 day trip to Thailand with visa policy and flights">
+              <div class="card-top">
+                <span class="card-tag">INTERNATIONAL</span>
+                <span class="card-arrow">↗</span>
+              </div>
+              <strong>Dhaka to Thailand: Visa &amp; Flights</strong>
+              <span>Live scheduled departures &amp; Bangladeshi passport visa rule</span>
+            </button>
+            <button class="starter-card tilt-card" data-prompt="Best places to visit in Sylhet in monsoon">
+              <div class="card-top">
+                <span class="card-tag">SEASONAL PICK</span>
+                <span class="card-arrow">↗</span>
+              </div>
+              <strong>Sylhet Monsoon Trail</strong>
+              <span>Ratargul, Bichanakandi &amp; local tea estate notes</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Streaming Messages Feed -->
+        <div id="messages-feed" class="messages-feed"></div>
+      </section>
+
+      <!-- Composer Dock -->
+      <footer class="composer-dock">
+        <form id="composer-form" class="composer-box">
+          <textarea
+            id="chat-input"
+            rows="1"
+            placeholder="Ask Travel Helper about places, 3-day plans, Booking.com hotels, BR trains, Shohoz buses, flights or visas…"
+          ></textarea>
+          <button type="submit" id="btn-send" class="send-btn" title="Send message" aria-label="Send message">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M8 13V3M8 3L3.5 7.5M8 3L12.5 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </form>
+        <div class="composer-hint">
+          travel@bd:~$ Grounded in Neon DB &amp; live sources · HITL asks origin only when needed
+        </div>
+      </footer>
+    </main>
+
+    <!-- Slide-Over Spatial, Compare & 3D Globe Drawer -->
+    <aside id="right-drawer" class="right-drawer" aria-hidden="true">
+      <div class="drawer-header">
+        <div class="drawer-title-wrap">
+          <span class="amber-dot"></span>
+          <h3 id="drawer-title">Workspace</h3>
+        </div>
+        <button id="btn-close-drawer" class="close-btn" aria-label="Close drawer">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div id="drawer-map" class="drawer-pane">
+          <div id="leaflet-map"></div>
+          <p class="drawer-note">Pins: Emerald = verified, Amber = partially verified, Coral = candidate.</p>
+          <div class="drawer-globe-box">
+            <div class="drawer-globe-head">3D Coordinate Hub Globe (drag to rotate)</div>
+            <canvas id="globe-canvas" width="236" height="236" aria-label="Interactive 3D Travel Hub Globe"></canvas>
+          </div>
+        </div>
+
+        <div id="drawer-compare" class="drawer-pane">
+          <label class="field-lbl">Compare Destinations (comma-separated)</label>
+          <div class="row-gap">
+            <input id="cmp-input" class="input-clean" value="Bandarban, Sylhet, Thailand" />
+            <button id="btn-drawer-cmp" class="btn-mini">Compare</button>
+          </div>
+          <div id="cmp-out" class="drawer-results"></div>
+        </div>
+
+        <div id="drawer-coverage" class="drawer-pane">
+          <div id="cov-cards" class="cov-cards"></div>
+          <div class="row-gap" style="margin: 12px 0;">
+            <input id="drawer-geo-q" class="input-clean" placeholder="Search division, district, or upazila…" />
+            <button id="btn-drawer-geo" class="btn-mini">Find</button>
+          </div>
+          <div id="drawer-geo-out"></div>
+          <h4 style="margin: 14px 0 8px; font-size: 0.85rem;">8 Bangladesh Divisions Progress</h4>
+          <div id="div-cov-list" class="cov-list"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/web/app.js?v=13"></script>
+</body>
+</html>
