@@ -7,10 +7,23 @@
 **Evidence-based travel intelligence for Bangladesh & beyond.**  
 Real routes · Live train & bus fares · Booking.com hotels · Zero invented data.
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-4ade80?style=flat-square&logo=render&logoColor=white)](https://travel-helper-ai-agent.onrender.com/)
 [![Python](https://img.shields.io/badge/Python-3.11+-f5b040?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-58C4EF?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector-4ade80?style=flat-square&logo=postgresql&logoColor=white)](https://neon.tech)
 [![License](https://img.shields.io/badge/License-MIT-f5b040?style=flat-square)](LICENSE)
+
+🌐 **[Try the Live App → travel-helper-ai-agent.onrender.com](https://travel-helper-ai-agent.onrender.com/)**
+
+</div>
+
+---
+
+## 🖥️ UI Preview
+
+<div align="center">
+
+[![Travel Helper AI Agent UI](assets/ui-preview.png)](https://travel-helper-ai-agent.onrender.com/)
 
 </div>
 
