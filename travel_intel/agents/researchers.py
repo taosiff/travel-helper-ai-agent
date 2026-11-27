@@ -625,6 +625,48 @@ _SKIP_DEEP_READ_DOMAINS = (
 )
 
 
+def _discover_via_ddg_html(query: str, max_results: int = 5) -> list:
+    """Zero-key fallback web search via DuckDuckGo HTML parsed with BeautifulSoup4."""
+    import httpx
+    from bs4 import BeautifulSoup
+    from urllib.parse import parse_qs, unquote, urlparse
+    from travel_intel.ingestion.discovery import DiscoveryCandidate
+
+    try:
+        resp = httpx.post(
+            "https://html.duckduckgo.com/html/",
+            data={"q": query},
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"},
+            timeout=10.0,
+            follow_redirects=True,
+        )
+        if resp.status_code != 200:
+            return []
+        soup = BeautifulSoup(resp.text, "html.parser")
+        out = []
+        for res in soup.select(".result")[: max_results * 2]:
+            a = res.select_one("a.result__a")
+            if not a or not a.get("href"):
+                continue
+            href = a["href"]
+            if "uddg=" in href:
+                qs = parse_qs(urlparse(href).query)
+                href = unquote(qs.get("uddg", [href])[0])
+            if not href.startswith("http"):
+                continue
+            title = a.get_text(" ", strip=True) or href
+            snip_el = res.select_one(".result__snippet")
+            snippet = snip_el.get_text(" ", strip=True) if snip_el else ""
+            dom = urlparse(href).netloc.lower().lstrip("www.")
+            out.append(DiscoveryCandidate(title=title, url=href, domain=dom, discovery_source="duckduckgo", snippet=snippet))
+            if len(out) >= max_results:
+                break
+        return out
+    except Exception as exc:
+        logger.warning("DDG HTML fallback search failed: %s", exc)
+        return []
+
+
 def run_deep_web_research(
     db: Session,
     query: str,
@@ -634,7 +676,7 @@ def run_deep_web_research(
     max_links_to_scrape: int = 4,
 ) -> tuple[list[dict], list[dict]]:
     """
-    Stage 1 (Tavily Search) + Stage 2 (Deep Reader Agent via BeautifulSoup4):
+    Stage 1 (Tavily Search, with DDG/Wikipedia fallback) + Stage 2 (Deep Reader Agent via BeautifulSoup4):
     1. Searches Tavily for the query/destination to discover high-signal URLs & snippets.
     2. Visits each selected URL via `fetch_and_store_url` (httpx + BeautifulSoup4 + robots.txt)
        to extract full structured article text.
@@ -647,13 +689,17 @@ def run_deep_web_research(
 
     candidates = discover_via_tavily(search_query, max_results=max_search_results)
     if not candidates:
+        candidates = _discover_via_ddg_html(search_query, max_results=max_search_results)
+    if not candidates:
+        candidates = discover_via_wikipedia_search(f"{search_target} tourist attractions", limit=max_search_results)
+    if not candidates:
         return [], []
 
     # Rank/filter high-signal URLs (skip social/login-walled domains)
     selected = []
     seen_urls: set[str] = set()
     for c in candidates:
-        u = (c.source_url or "").strip()
+        u = (c.url or "").strip()
         if not u or u in seen_urls:
             continue
         low_u = u.lower()
@@ -668,10 +714,10 @@ def run_deep_web_research(
     citations: list[dict] = []
 
     for c in selected:
-        url = c.source_url
+        url = c.url
         snippet = (c.snippet or "").strip()
         extracted_text = ""
-        page_title = c.name or url
+        page_title = c.title or url
 
         try:
             ext = fetch_and_store_url(db, url)
@@ -682,7 +728,7 @@ def run_deep_web_research(
         except Exception as exc:
             logger.warning("Deep Reader failed for %s: %s", url, exc)
 
-        # Keep article if we got full BeautifulSoup text OR a meaningful Tavily snippet
+        # Keep article if we got full BeautifulSoup text OR a meaningful snippet
         if extracted_text or len(snippet) > 40:
             deep_articles.append({
                 "title": page_title,
