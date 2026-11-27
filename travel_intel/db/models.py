@@ -550,3 +550,21 @@ class TripExpense(Base):
     amount_bdt: Mapped[float] = mapped_column(Float, nullable=False)
     price_type: Mapped[str] = mapped_column(String(32), default="estimated")
     source_url: Mapped[Optional[str]] = mapped_column(String(600))
+
+
+# =====================================================================
+# 6. Chat Thread Persistence (server-side history, cross-browser)
+# =====================================================================
+
+class ChatThread(Base):
+    """Persists chat conversations so history is accessible from any browser/session."""
+    __tablename__ = "chat_threads"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    thread_id: Mapped[str] = mapped_column(String(120), unique=True, nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(200), default="New Travel Chat")
+    messages_json: Mapped[str] = mapped_column(Text, default="[]")  # JSON array of {role, content, ...}
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

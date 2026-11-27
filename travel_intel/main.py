@@ -24,6 +24,7 @@ from travel_intel.api.ingestion import create_ingestion_router
 from travel_intel.api.ops import create_ops_router
 from travel_intel.api.planning import create_planning_router
 from travel_intel.api.rag import create_rag_router
+from travel_intel.api.threads import create_threads_router
 from travel_intel.config import Settings, configure_logging, get_settings
 from travel_intel.db.migrations import init_database
 from travel_intel.db.models import (
@@ -119,6 +120,7 @@ def create_app(
     app.include_router(create_planning_router(get_scoped_db))
     app.include_router(create_global_router(get_scoped_db))
     app.include_router(create_ops_router(get_scoped_db))
+    app.include_router(create_threads_router(get_scoped_db))
 
     web_dir = Path(__file__).resolve().parent / "web"
     if web_dir.exists():
