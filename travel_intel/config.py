@@ -50,9 +50,10 @@ class Settings(BaseSettings):
     amadeus_client_secret: Optional[str] = Field(default=None)
     redis_url: Optional[str] = Field(default=None)
 
-    # Observability
+    # Observability & Security
     langsmith_api_key: Optional[str] = Field(default=None)
     langsmith_project: str = Field(default="travel-intel-bd")
+    api_auth_key: Optional[str] = Field(default=None)
 
     # Crawling & Safety Controls
     crawl_default_delay_sec: float = Field(default=2.0)
@@ -104,6 +105,10 @@ class Settings(BaseSettings):
     @property
     def has_langsmith(self) -> bool:
         return self._is_real_key(self.langsmith_api_key)
+
+    @property
+    def auth_enabled(self) -> bool:
+        return self._is_real_key(self.api_auth_key)
 
     @property
     def normalized_sqlalchemy_url(self) -> str:

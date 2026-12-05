@@ -15,6 +15,7 @@ import httpx
 
 from travel_intel.config import get_settings
 from travel_intel.ops.cache_and_obs import get_response_cache
+from travel_intel.ops.resilience import retry_with_backoff
 
 logger = logging.getLogger("travel_intel.ingestion.discovery")
 
@@ -66,11 +67,17 @@ def discover_via_tavily(
         body["include_domains"] = include_domains
 
     try:
-        resp = httpx.post(
-            "https://api.tavily.com/search",
-            json=body,
-            timeout=settings.http_timeout_sec,
-        )
+        def _call_tavily():
+            r = httpx.post(
+                "https://api.tavily.com/search",
+                json=body,
+                timeout=settings.http_timeout_sec,
+            )
+            if r.status_code in (429, 500, 502, 503, 504):
+                raise httpx.HTTPStatusError(f"Tavily transient HTTP {r.status_code}", request=r.request, response=r)
+            return r
+
+        resp = retry_with_backoff(_call_tavily, retries=2, base_delay=0.35, op_name="tavily_search")
         if resp.status_code != 200:
             logger.warning("Tavily HTTP %s for query=%s", resp.status_code, query)
             return []

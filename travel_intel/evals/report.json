@@ -1,0 +1,55 @@
+{
+  "evaluated_at": "2026-12-05T08:23:37.980750+00:00",
+  "mode": "deterministic_offline_eval",
+  "total_scenarios": 64,
+  "metrics": {
+    "task_completion_rate": 0.9844,
+    "tool_call_success_rate": 1.0,
+    "structured_output_success_rate": 1.0,
+    "hallucination_rate": 0.0,
+    "guardrail_blocking_rate": 1.0,
+    "avg_response_latency_ms": 1.8,
+    "p50_response_latency_ms": 0.72,
+    "p95_response_latency_ms": 4.37,
+    "max_response_latency_ms": 12.66,
+    "cost_per_request_usd": 0.0
+  },
+  "by_agent": {
+    "intent": {
+      "total": 12,
+      "passed": 11
+    },
+    "bd_research": {
+      "total": 12,
+      "passed": 12
+    },
+    "global_visa": {
+      "total": 8,
+      "passed": 8
+    },
+    "cost": {
+      "total": 10,
+      "passed": 10
+    },
+    "verifier": {
+      "total": 10,
+      "passed": 10
+    },
+    "guardrail": {
+      "total": 12,
+      "passed": 12
+    }
+  },
+  "failures": [
+    {
+      "id": "INT-09",
+      "agent": "intent",
+      "passed": false,
+      "tool_ok": true,
+      "structured_ok": true,
+      "hallucinated": false,
+      "latency_ms": 2.29,
+      "error": null
+    }
+  ]
+}

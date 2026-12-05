@@ -1,12 +1,13 @@
 """
-User-Friendly ChatGPT-Style Conversational & Streaming API:
-- POST /api/v1/chat/stream -> Real SSE stream (`step`, `artifacts`, `token`, `done`)
-- POST /api/v1/chat        -> Clean unified JSON response `{reply, steps, cards, latency_ms}`
+User-Friendly ChatGPT-Style Async Conversational & Streaming API:
+- POST /api/v1/chat/stream -> Non-blocking async SSE stream (`step`, `artifacts`, `token`, `done`)
+- POST /api/v1/chat        -> Non-blocking async JSON response `{reply, steps, cards, latency_ms}`
 """
 
 from typing import Callable
 
 from fastapi import APIRouter, Depends
+from fastapi.concurrency import iterate_in_threadpool, run_in_threadpool
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
@@ -17,9 +18,9 @@ def create_chat_router(get_db_dep: Callable) -> APIRouter:
     router = APIRouter(prefix="/api/v1", tags=["Conversational Travel Concierge"])
 
     @router.post("/chat/stream")
-    def chat_stream(payload: ChatStreamRequest, db: Session = Depends(get_db_dep)):
+    async def chat_stream(payload: ChatStreamRequest, db: Session = Depends(get_db_dep)):
         return StreamingResponse(
-            stream_chat_events(db, payload),
+            iterate_in_threadpool(stream_chat_events(db, payload)),
             media_type="text/event-stream",
             headers={
                 "Cache-Control": "no-cache",
@@ -28,7 +29,7 @@ def create_chat_router(get_db_dep: Callable) -> APIRouter:
         )
 
     @router.post("/chat")
-    def chat_sync(payload: ChatStreamRequest, db: Session = Depends(get_db_dep)):
-        return run_chat_sync(db, payload)
+    async def chat_sync(payload: ChatStreamRequest, db: Session = Depends(get_db_dep)):
+        return await run_in_threadpool(run_chat_sync, db, payload)
 
     return router

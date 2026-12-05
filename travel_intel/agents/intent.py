@@ -86,6 +86,15 @@ _BANGLISH_ALIASES: dict[str, str] = {
     "paharpur": "Paharpur",
     "shat gambuj": "Bagerhat",
     "sixty dome": "Bagerhat",
+    "chittagong": "Chattogram",
+    "chittagaon": "Chattogram",
+    "chitagaon": "Chattogram",
+    "chittagonj": "Chattogram",
+    "chattogram": "Chattogram",
+    "comilla": "Cumilla",
+    "bogra": "Bogura",
+    "barisal": "Barishal",
+    "jessore": "Jashore",
 }
 
 _INTL_TARGETS = {

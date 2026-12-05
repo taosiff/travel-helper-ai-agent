@@ -8,9 +8,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 import time
 from typing import Optional
+import uuid
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, inspect, select, text
 from sqlalchemy.orm import Session
@@ -67,6 +70,7 @@ def create_app(
         version="1.0.0",
         lifespan=lifespan,
     )
+    app.state.settings = settings
 
     _RATE_LIMITED_PREFIXES = (
         "/api/v1/agents/orchestrate",
@@ -80,27 +84,68 @@ def create_app(
         t0 = time.perf_counter()
         path = request.url.path
         client_ip = request.client.host if request.client else "unknown"
+        request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
+        request.state.request_id = request_id
 
+        rl_remaining: Optional[int] = None
         if any(path.startswith(p) for p in _RATE_LIMITED_PREFIXES):
-            allowed, _, retry_after = rate_limiter.check(f"{client_ip}:{path}")
+            allowed, remaining, retry_after = rate_limiter.check(f"{client_ip}:{path}")
+            rl_remaining = remaining
             if not allowed:
                 metrics.record_request(path, 429, (time.perf_counter() - t0) * 1000.0)
                 return JSONResponse(
                     status_code=429,
-                    content={"detail": "Rate limit exceeded. Retry later."},
-                    headers={"Retry-After": str(retry_after)},
+                    content={"error": "rate_limit_exceeded", "detail": "Rate limit exceeded. Retry later.", "request_id": request_id},
+                    headers={
+                        "Retry-After": str(retry_after),
+                        "X-RateLimit-Limit": str(rate_limit_per_min),
+                        "X-RateLimit-Remaining": "0",
+                        "X-Request-ID": request_id,
+                    },
                 )
 
         response = await call_next(request)
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         metrics.record_request(path, response.status_code, elapsed_ms)
 
+        response.headers["X-Request-ID"] = request_id
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        if rl_remaining is not None:
+            response.headers["X-RateLimit-Limit"] = str(rate_limit_per_min)
+            response.headers["X-RateLimit-Remaining"] = str(rl_remaining)
         if path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
         return response
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+        req_id = getattr(request.state, "request_id", uuid.uuid4().hex[:12])
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"error": "http_error", "detail": exc.detail, "request_id": req_id},
+            headers={"X-Request-ID": req_id},
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_exception_handler(request: Request, exc: RequestValidationError):
+        req_id = getattr(request.state, "request_id", uuid.uuid4().hex[:12])
+        return JSONResponse(
+            status_code=422,
+            content={"error": "validation_error", "detail": exc.errors(), "request_id": req_id},
+            headers={"X-Request-ID": req_id},
+        )
+
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(request: Request, exc: Exception):
+        req_id = getattr(request.state, "request_id", uuid.uuid4().hex[:12])
+        logger.exception("Unhandled error [%s] on %s: %s", req_id, request.url.path, exc)
+        return JSONResponse(
+            status_code=500,
+            content={"error": "internal_server_error", "detail": "An unexpected internal error occurred.", "request_id": req_id},
+            headers={"X-Request-ID": req_id},
+        )
 
     SessionLocal = get_session_factory(settings.normalized_sqlalchemy_url)
 
